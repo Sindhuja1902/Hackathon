@@ -1,0 +1,188 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Stock Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #1e3799;
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+    th, td {
+      padding: 10px;
+      text-align: center;
+    }
+    .suggestions {
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      position: absolute;
+      z-index: 100;
+      width: calc(100% - 22px);
+    }
+    .suggestion-item {
+      padding: 8px;
+      cursor: pointer;
+    }
+    .suggestion-item:hover {
+      background: #f0f0f0;
+    }
+    .advice {
+      margin-top: 20px;
+      padding: 15px;
+      background: #e1f5fe;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Smart Stock Tracker</h1>
+  </header>
+
+  <div class="container">
+    <input type="text" id="stock-search" placeholder="Search for a stock...">
+    <div id="suggestions" class="suggestions"></div>
+
+    <button onclick="buyStock()">Buy Stock</button>
+
+    <table id="portfolio-table">
+      <thead>
+        <tr>
+          <th>Stock Name</th>
+          <th>Current Price</th>
+          <th>Quantity</th>
+          <th>Profit/Loss</th>
+        </tr>
+      </thead>
+      <tbody>
+      </tbody>
+    </table>
+
+    <div class="advice" id="ai-advice">
+      <h3>AI Advice for Beginners:</h3>
+      <p>Select a stock to see advice here.</p>
+    </div>
+  </div>
+
+  <script>
+    // Dummy stock data
+    const stocks = [
+      {name: "Apple", symbol: "AAPL", price: 150},
+      {name: "Google", symbol: "GOOGL", price: 2800},
+      {name: "Amazon", symbol: "AMZN", price: 3400},
+      {name: "Microsoft", symbol: "MSFT", price: 305},
+      {name: "Tesla", symbol: "TSLA", price: 720}
+    ];
+
+    let portfolio = [];
+
+    const searchInput = document.getElementById('stock-search');
+    const suggestionsDiv = document.getElementById('suggestions');
+    const tableBody = document.querySelector('#portfolio-table tbody');
+    const adviceDiv = document.getElementById('ai-advice');
+
+    // Autocomplete suggestions
+    searchInput.addEventListener('input', () => {
+      const query = searchInput.value.toLowerCase();
+      suggestionsDiv.innerHTML = '';
+      if(query) {
+        const filtered = stocks.filter(s => s.name.toLowerCase().includes(query));
+        filtered.forEach(stock => {
+          const div = document.createElement('div');
+          div.classList.add('suggestion-item');
+          div.textContent = `${stock.name} (${stock.symbol})`;
+          div.onclick = () => selectStock(stock);
+          suggestionsDiv.appendChild(div);
+        });
+      }
+    });
+
+    function selectStock(stock) {
+      searchInput.value = `${stock.name} (${stock.symbol})`;
+      suggestionsDiv.innerHTML = '';
+      updateAdvice(stock);
+    }
+
+    function buyStock() {
+      const selected = searchInput.value;
+      if(!selected) return alert("Select a stock first!");
+      const symbol = selected.match(/\((.*?)\)/)[1];
+      const stock = stocks.find(s => s.symbol === symbol);
+      if(!stock) return alert("Stock not found!");
+      const quantity = prompt("Enter quantity to buy:");
+      if(!quantity || isNaN(quantity)) return alert("Enter a valid quantity!");
+      const qty = parseInt(quantity);
+
+      const existing = portfolio.find(p => p.symbol === symbol);
+      if(existing) {
+        // Update average price if buying more of the same stock
+        existing.price = ((existing.price * existing.quantity) + (stock.price * qty)) / (existing.quantity + qty);
+        existing.quantity += qty;
+      } else {
+        portfolio.push({symbol: stock.symbol, name: stock.name, price: stock.price, quantity: qty});
+      }
+      renderPortfolio();
+    }
+
+    function renderPortfolio() {
+      tableBody.innerHTML = '';
+      portfolio.forEach(stock => {
+        // Simulate current market price with ±10% fluctuation
+        const fluctuation = 1 + (Math.random() * 0.2 - 0.1);
+        const currentPrice = stock.price * fluctuation;
+        const profitLoss = (currentPrice - stock.price) * stock.quantity;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${stock.name}</td>
+          <td>${currentPrice.toFixed(2)}</td>
+          <td>${stock.quantity}</td>
+          <td>${profitLoss.toFixed(2)}</td>
+        `;
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function updateAdvice(stock) {
+      let advice = "";
+      if(stock.price < 500) advice = "Beginner Advice: Good time to buy or hold.";
+      else if(stock.price < 2000) advice = "Beginner Advice: Consider holding or adding more if confident.";
+      else advice = "Beginner Advice: High price! Consider carefully before buying.";
+      adviceDiv.innerHTML = `<h3>AI Advice for Beginners:</h3><p>${advice}</p>`;
+    }
+  </script>
+</body>
+</html>
